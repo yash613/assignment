@@ -1,0 +1,11 @@
+[web]
+host1 ansible_host=host1_ip service_name=httpd
+
+[queue]
+host2 ansible_host=host2_ip service_name=rabbitmq-server
+
+[db]
+host3 ansible_host=host3_ip service_name=postgresql
+
+[all:vars]
+ansible_user=ec2-user

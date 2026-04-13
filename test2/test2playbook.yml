@@ -1,0 +1,68 @@
+- name: RBCApp1 Monitoring Playbook
+  hosts: all
+  gather_facts: yes
+  vars:
+    email: "test@example.com"
+
+  tasks:
+
+    - name: Verify service installation
+      when: action == "verify_install"
+      block:
+
+        - name: Check if service is installed
+          command: rpm -q {{ service_name }}
+          register: result
+          ignore_errors: yes
+
+        - name: Install httpd if not present (example)
+          yum:
+            name: httpd
+            state: present
+          when: result.rc != 0 and service_name == "httpd"
+
+    # ------------------------------
+
+    - name: Check disk usage
+      when: action == "check-disk"
+      block:
+
+        - name: Get disk usage
+          command: df -h /
+          register: disk_output
+
+        - name: Extract usage %
+          set_fact:
+            usage: "{{ disk_output.stdout_lines[1].split()[4].replace('%','') | int }}"
+
+        - name: Print warning if > 80%
+          debug:
+            msg: "Disk usage high on {{ inventory_hostname }}: {{ usage }}%"
+          when: usage > 80
+
+        - name: Send alert email
+          mail:
+            host: localhost
+            port: 25
+            to: "{{ email }}"
+            subject: "Disk Alert"
+            body: "Disk usage is above 80% on {{ inventory_hostname }}"
+          when: usage > 80
+
+    # ------------------------------
+
+    - name: Check application status
+      when: action == "check-status"
+      run_once: true
+      block:
+
+        - name: Call REST API
+          uri:
+            url: "http://localhost:5000/healthcheck"
+            method: GET
+            return_content: yes
+          register: api_response
+
+        - name: Print application status
+          debug:
+            msg: "{{ api_response.json }}"
