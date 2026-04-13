@@ -21,7 +21,7 @@ Defines:
 ### Run Command
 
 ```bash
-ansible-playbook assignment.yml -i inventory -e action=<action_name>
+ansible-playbook test2playbook.yml -i inventory -e action=<action_name>
 ```
 
 ---
